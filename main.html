@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Chess</title>
+    <style>
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 60px);
+            grid-template-rows: repeat(8, 60px);
+            width: 480px;
+            height: 480px;
+            border: 2px solid #333;
+        }
+        
+        .square {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            cursor: pointer;
+        }
+        
+        .white {
+            background-color: #f0d9b5;
+        }
+        
+        .black {
+            background-color: #b58863;
+        }
+        
+        .selected {
+            background-color: #aec6cf !important;
+        }
+        
+        .valid-move {
+            position: relative;
+        }
+        
+        .valid-move::after {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: rgba(0, 128, 0, 0.3);
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="board" id="chessboard"></div>
+    <div id="turn-indicator">White's turn</div>
+
+    <script>
+        const board = [];
+        let selectedPiece = null;
+        let currentPlayer = 'white';
+        const pieces = {
+            'white': {
+                'king': '♔', 'queen': '♕', 'rook': '♖', 
+                'bishop': '♗', 'knight': '♘', 'pawn': '♙'
+            },
+            'black': {
+                'king': '♚', 'queen': '♛', 'rook': '♜', 
+                'bishop': '♝', 'knight': '♞', 'pawn': '♟'
+            }
+        };
+
+        function initializeBoard() {
+            const chessboard = document.getElementById('chessboard');
+            chessboard.innerHTML = '';
+            
+            // Initialize board state
+            for (let row = 0; row < 8; row++) {
+                board[row] = [];
+                for (let col = 0; col < 8; col++) {
+                    const square = document.createElement('div');
+                    square.className = `square ${(row + col) % 2 === 0 ? 'white' : 'black'}`;
+                    square.dataset.row = row;
+                    square.dataset.col = col;
+                    
+                    // Set initial pieces
+                    if (row === 0 || row === 7) {
+                        const color = row === 0 ? 'black' : 'white';
+                        if (col === 0 || col === 7) board[row][col] = { type: 'rook', color };
+                        if (col === 1 || col === 6) board[row][col] = { type: 'knight', color };
+                        if (col === 2 || col === 5) board[row][col] = { type: 'bishop', color };
+                        if (col === 3) board[row][col] = { type: 'queen', color };
+                        if (col === 4) board[row][col] = { type: 'king', color };
+                    } else if (row === 1 || row === 6) {
+                        const color = row === 1 ? 'black' : 'white';
+                        board[row][col] = { type: 'pawn', color };
+                    }
+                    
+                    // Display piece
+                    if (board[row][col]) {
+                        square.textContent = pieces[board[row][col].color][board[row][col].type];
+                    }
+                    
+                    square.addEventListener('click', handleSquareClick);
+                    chessboard.appendChild(square);
+                }
+            }
+        }
+
+        function handleSquareClick(event) {
+            const row = parseInt(event.target.dataset.row);
+            const col = parseInt(event.target.dataset.col);
+            const piece = board[row][col];
+            
+            // Clear previous highlights
+            document.querySelectorAll('.selected, .valid-move').forEach(el => {
+                el.classList.remove('selected', 'valid-move');
+            });
+            
+            // Select piece
+            if (piece && piece.color === currentPlayer) {
+                selectedPiece = { row, col, ...piece };
+                event.target.classList.add('selected');
+                showValidMoves(row, col, piece);
+                return;
+            }
+            
+            // Move piece
+            if (selectedPiece && event.target.classList.contains('valid-move')) {
+                movePiece(selectedPiece.row, selectedPiece.col, row, col);
+            }
+        }
+
+        function showValidMoves(row, col, piece) {
+            // Simplified move logic - implement full rules as needed
+            const moves = [];
+            
+            // Example: Pawn movement
+            if (piece.type === 'pawn') {
+                const direction = piece.color === 'white' ? -1 : 1;
+                if (!board[row + direction][col]) {
+                    moves.push([row + direction, col]);
+                    if ((piece.color === 'white' && row === 6) || 
+                        (piece.color === 'black' && row === 1)) {
+                        if (!board[row + 2*direction][col]) {
+                            moves.push([row + 2*direction, col]);
+                        }
+                    }
+                }
+            }
+            
+            // Highlight valid moves
+            moves.forEach(([r, c]) => {
+                document.querySelector(`.square[data-row="${r}"][data-col="${c}"]`)
+                    .classList.add('valid-move');
+            });
+        }
+
+        function movePiece(fromRow, fromCol, toRow, toCol) {
+            // Move piece in board state
+            board[toRow][toCol] = board[fromRow][fromCol];
+            board[fromRow][fromCol] = null;
+            
+            // Update UI
+            initializeBoard();
+            
+            // Switch player
+            currentPlayer = currentPlayer === 'white' ? 'black' : 'white';
+            document.getElementById('turn-indicator').textContent = `${currentPlayer.charAt(0).toUpperCase() + currentPlayer.slice(1)}'s turn`;
+            selectedPiece = null;
+        }
+
+        // Initialize game
+        initializeBoard();
+    </script>
+</body>
+</html>
